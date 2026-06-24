@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Categories · TaskFlow{% endblock %}
+{% block content %}
+
+<h1 class="text-2xl font-bold text-slate-900 dark:text-white mb-6">Categories</h1>
+
+<div class="grid sm:grid-cols-2 gap-6">
+    <div class="card bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 animate-fade-slide-in">
+        <h2 class="font-semibold text-slate-900 dark:text-white mb-4">Add Category</h2>
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Name</label>
+                {{ form.name }}
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Color</label>
+                {{ form.color }}
+            </div>
+            <button type="submit" class="btn bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 w-full">Add</button>
+        </form>
+    </div>
+
+    <div class="card bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 animate-fade-slide-in" style="animation-delay:60ms">
+        <h2 class="font-semibold text-slate-900 dark:text-white mb-4">Your Categories</h2>
+        <div class="space-y-2">
+            {% for cat in categories %}
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-700/60 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ cat.name }}</span>
+                <a href="{% url 'category_delete' cat.pk %}" class="text-slate-400 hover:text-rose-600 text-sm">Remove</a>
+            </div>
+            {% empty %}
+            <p class="text-sm text-slate-400 dark:text-slate-500">No categories yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

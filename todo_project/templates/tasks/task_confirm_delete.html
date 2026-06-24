@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Delete Task · TaskFlow{% endblock %}
+{% block content %}
+
+<div class="max-w-md mx-auto card bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-6 text-center animate-fade-slide-in">
+    <h1 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Delete this task?</h1>
+    <p class="text-slate-500 dark:text-slate-400 text-sm mb-6">"{{ object.title }}" will be permanently removed. This can't be undone.</p>
+    <form method="post" class="flex justify-center gap-3">
+        {% csrf_token %}
+        <a href="{% url 'dashboard' %}" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</a>
+        <button type="submit" class="btn bg-rose-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-rose-700">Delete</button>
+    </form>
+</div>
+
+{% endblock %}

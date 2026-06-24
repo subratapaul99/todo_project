@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TaskFlow{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Sora', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'monospace'],
+                    },
+                    colors: {
+                        /* Deep pine-teal accent — calm, professional, not the generic SaaS indigo */
+                        indigo: {
+                            50:  '#EEF6F4',
+                            100: '#D7EAE5',
+                            200: '#B0D5CB',
+                            300: '#7DBBAC',
+                            400: '#4FA08D',
+                            500: '#2F8573',
+                            600: '#1F6F5E',
+                            700: '#195A4C',
+                            800: '#154A3F',
+                            900: '#123D34',
+                        },
+                    },
+                    keyframes: {
+                        fadeSlideIn: {
+                            '0%': { opacity: 0, transform: 'translateY(8px)' },
+                            '100%': { opacity: 1, transform: 'translateY(0)' },
+                        },
+                        popIn: {
+                            '0%': { transform: 'scale(0.6)' },
+                            '60%': { transform: 'scale(1.15)' },
+                            '100%': { transform: 'scale(1)' },
+                        },
+                        toastIn: {
+                            '0%': { opacity: 0, transform: 'translateY(-12px) scale(0.95)' },
+                            '100%': { opacity: 1, transform: 'translateY(0) scale(1)' },
+                        },
+                        ringDraw: {
+                            '0%': { strokeDashoffset: 251 },
+                        },
+                    },
+                    animation: {
+                        'fade-slide-in': 'fadeSlideIn 0.35s ease-out both',
+                        'pop-in': 'popIn 0.3s ease-out both',
+                        'toast-in': 'toastIn 0.25s ease-out both',
+                    },
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; letter-spacing: -0.005em; }
+        h1, h2, h3, .font-display { font-family: 'Sora', sans-serif; letter-spacing: -0.02em; }
+        .font-mono-label { font-family: 'IBM Plex Mono', monospace; letter-spacing: 0.03em; }
+
+        /* Calm, consistent elevation instead of harsh default shadows */
+        .card {
+            box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 1px 1px rgba(15,23,42,0.03);
+        }
+        html.dark .card { box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+
+        /* Smooth, app-wide transitions */
+        a, button, input, select, .task-card, .checkbox-circle {
+            transition: background-color .18s ease, color .18s ease, border-color .18s ease,
+                        box-shadow .18s ease, transform .15s ease, opacity .2s ease;
+        }
+
+        button:active, a.btn:active { transform: scale(0.96); }
+
+        .task-card { animation: fadeSlideIn .35s ease-out both; }
+        .task-card:hover { box-shadow: 0 4px 16px -4px rgba(79,70,229,0.18); transform: translateY(-1px); }
+
+        .checkbox-circle.is-checked svg { animation: popIn .3s ease-out both; }
+
+        /* Stagger task card entrance */
+        .task-card:nth-child(1) { animation-delay: 0ms; }
+        .task-card:nth-child(2) { animation-delay: 40ms; }
+        .task-card:nth-child(3) { animation-delay: 80ms; }
+        .task-card:nth-child(4) { animation-delay: 120ms; }
+        .task-card:nth-child(5) { animation-delay: 160ms; }
+        .task-card:nth-child(n+6) { animation-delay: 200ms; }
+
+        /* Progress ring animation */
+        .progress-ring-fg {
+            stroke-dasharray: 251;
+            transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Toast container */
+        #toast-stack { position: fixed; top: 1rem; right: 1rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; }
+        .toast { animation: toastIn 0.25s ease-out both; }
+        .toast.leaving { opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s; }
+
+        /* Dark mode base */
+        html.dark body { background-color: #0f172a; color: #e2e8f0; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 min-h-screen text-slate-800 dark:text-slate-100">
+
+    <div id="toast-stack"></div>
+
+    <nav class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="{% url 'dashboard' %}" class="font-display flex items-center gap-2 font-bold text-lg text-indigo-600 dark:text-indigo-400">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    TaskFlow
+                </a>
+                <div class="flex items-center gap-4 text-sm">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}" class="text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium">Dashboard</a>
+                        <a href="{% url 'category_list' %}" class="text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium">Categories</a>
+                        <span class="text-slate-300 dark:text-slate-600">|</span>
+                        <span class="text-slate-500 dark:text-slate-400">Hi, {{ user.username }}</span>
+                        <form method="post" action="{% url 'logout' %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="text-slate-600 dark:text-slate-300 hover:text-rose-600 font-medium">Logout</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium">Login</a>
+                        <a href="{% url 'signup' %}" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 font-medium">Sign up</a>
+                    {% endif %}
+                    <button id="dark-toggle" type="button" aria-label="Toggle dark mode"
+                            class="ml-1 w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-amber-300">
+                        <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.36 6.36l-.7-.7M6.34 6.34l-.7-.7m12.02 0l-.7.7M6.34 17.66l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <svg id="icon-moon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 1020.354 15.354z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% if messages %}
+            <div id="server-messages" class="mb-6 space-y-2">
+                {% for message in messages %}
+                    <div class="toast-msg rounded-lg px-4 py-3 text-sm font-medium animate-fade-slide-in {% if message.tags == 'success' %}bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800{% else %}bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        // ---- Dark mode (persisted) ----
+        const root = document.documentElement;
+        const sunIcon = document.getElementById('icon-sun');
+        const moonIcon = document.getElementById('icon-moon');
+
+        function applyTheme(isDark) {
+            root.classList.toggle('dark', isDark);
+            sunIcon.classList.toggle('hidden', !isDark);
+            moonIcon.classList.toggle('hidden', isDark);
+        }
+        const savedTheme = localStorage.getItem('taskflow-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+
+        document.getElementById('dark-toggle').addEventListener('click', () => {
+            const nowDark = !root.classList.contains('dark');
+            applyTheme(nowDark);
+            localStorage.setItem('taskflow-theme', nowDark ? 'dark' : 'light');
+        });
+
+        // ---- Toast helper (used by AJAX actions) ----
+        function showToast(text, type = 'success') {
+            const stack = document.getElementById('toast-stack');
+            const el = document.createElement('div');
+            const palette = type === 'success'
+                ? 'bg-green-50 dark:bg-green-900/40 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800'
+                : 'bg-rose-50 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+            el.className = `toast rounded-lg px-4 py-2.5 text-sm font-medium border shadow-sm ${palette}`;
+            el.textContent = text;
+            stack.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('leaving');
+                setTimeout(() => el.remove(), 220);
+            }, 2200);
+        }
+
+        // Auto-dismiss server-rendered messages too
+        document.querySelectorAll('.toast-msg').forEach((el, i) => {
+            setTimeout(() => {
+                el.style.transition = 'opacity .3s, transform .3s';
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-6px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3000 + i * 200);
+        });
+
+        function getCookie(name) {
+            const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+            return v ? v.pop() : '';
+        }
+        window.csrftoken = getCookie('csrftoken');
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

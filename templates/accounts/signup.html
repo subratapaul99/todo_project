@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Sign Up · TaskFlow{% endblock %}
+{% block content %}
+
+<div class="max-w-sm mx-auto card bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-6 mt-8 animate-fade-slide-in">
+    <h1 class="text-xl font-bold text-slate-900 dark:text-white mb-1">Create your account</h1>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Start organizing your tasks today.</p>
+
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        {% for field in form %}
+        <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+            {% if field.help_text %}<p class="text-xs text-slate-400 dark:text-slate-500 mt-1">{{ field.help_text }}</p>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 w-full hover:shadow-lg hover:shadow-indigo-600/20">Sign up</button>
+    </form>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-4 text-center">
+        Already have an account? <a href="{% url 'login' %}" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium">Log in</a>
+    </p>
+</div>
+
+{% endblock %}
